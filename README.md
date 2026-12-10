@@ -25,4 +25,4 @@ Screenshot `tools/og.html` at exactly 1200x630 with headless Chrome:
 ## Notes
 
 - If the inline script in `public/index.html` changes, update its `sha256-` hash in `public/_headers` (`script-src`), or the browser will block it.
-- Cloudflare Web Analytics will be added later as a manual beacon snippet once its token exists. The CSP already allows `static.cloudflareinsights.com` and `cloudflareinsights.com`.
+- Cloudflare Web Analytics uses the manual beacon snippet at the end of `public/index.html`. The CSP allows `static.cloudflareinsights.com` and `cloudflareinsights.com` for it. Never switch to automatic injection.
