@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signet: approvals for risky changes, with proof</title>
+<meta name="description" content="Deployments, infrastructure changes and AI agents can ask before they act. Approvers answer in one tap, and every decision leaves a signed receipt.">
+<link rel="canonical" href="https://signet.burks.tech/">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Signet">
+<meta property="og:title" content="Signet: approvals for risky changes, with proof">
+<meta property="og:description" content="Deployments, infrastructure changes and AI agents can ask before they act. Approvers answer in one tap, and every decision leaves a signed receipt.">
+<meta property="og:url" content="https://signet.burks.tech/">
+<meta property="og:image" content="https://signet.burks.tech/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Signet: Ask a person before the risky change runs.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Signet: approvals for risky changes, with proof">
+<meta name="twitter:description" content="Deployments, infrastructure changes and AI agents can ask before they act. Approvers answer in one tap, and every decision leaves a signed receipt.">
+<meta name="twitter:image" content="https://signet.burks.tech/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+/* Direction B, Apple pass. Grounds alternate white / #f5f5f7 (dark: #000 / #161617); separation by space and soft
+   surfaces, not outlines. Signet blue is the only accent (filled pills, links); green only means approved. The proof
+   section is always dark: it sets color-scheme:dark, so every light-dark() token inside resolves to its dark value. */
+:root{color-scheme:light dark;
+--g1:light-dark(#fff,#000);--g2:light-dark(#f5f5f7,#161617);
+--t1:light-dark(#f5f5f7,#161617);--t2:light-dark(#fff,#1d1d1f);
+--ink:light-dark(#1d1d1f,#f5f5f7);--mut:light-dark(#6e6e73,#98989d);
+--hair:light-dark(rgba(0,0,0,.09),rgba(255,255,255,.1));
+--link:light-dark(#0a64d8,#3d9bff);--btn:#0a64d8;--btnh:light-dark(#0857bd,#1f76e6);
+--ok:light-dark(#11805a,#4cc38a);
+--win:light-dark(#fff,#1c1c1e);--winside:light-dark(#f9f9fb,#18181a);--sel:light-dark(#e6effc,#13243d);--selink:light-dark(#0b3f86,#bcd9ff);
+--term:#1c1c1e;--termink:#e3e3e6;--termmut:#8e8e93;
+--sec:clamp(88px,12vw,160px);--r-xl:28px;--r-lg:20px;--r-md:14px;
+--disp:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--g1);color:var(--ink);font:17px/1.5 var(--disp);overflow-x:clip;-webkit-font-smoothing:antialiased;letter-spacing:-.008em}
+::selection{background:color-mix(in srgb,var(--btn) 26%,transparent)}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px;border-radius:8px}
+h1,h2,h3{font-family:var(--disp);margin:0;text-wrap:balance;color:var(--ink)}
+h1{font-size:clamp(44px,7vw,84px);line-height:1.05;letter-spacing:-.02em;font-weight:700}
+h2{font-size:clamp(34px,4.8vw,56px);line-height:1.1;letter-spacing:-.018em;font-weight:600}
+h2 .m{color:var(--mut)}
+h3{font-size:clamp(21px,2vw,24px);line-height:1.2;letter-spacing:-.015em;font-weight:600}
+p{margin:0;text-wrap:pretty}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.88em;letter-spacing:0}
+.wrap{max-width:1180px;margin:0 auto;padding:0 clamp(22px,4vw,44px)}
+section{padding:var(--sec) 0}
+.g1{background:var(--g1)}.g2{background:var(--g2)}
+.center{text-align:center}
+.center h2{max-width:17em;margin-inline:auto}
+.sub{font-size:clamp(19px,1.8vw,21px);color:var(--mut);max-width:32em;margin:22px auto 0;line-height:1.45;letter-spacing:-.014em}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 24px;border-radius:999px;font-weight:500;text-decoration:none;font-size:17px;letter-spacing:-.01em;background:var(--btn);color:#fff;transition:background-color .2s}
+.btn:hover{background:var(--btnh)}
+.more{display:inline-flex;align-items:center;gap:4px;color:var(--link);text-decoration:none;font-size:17px;letter-spacing:-.01em;height:46px;padding:0 6px}
+.more:hover{text-decoration:underline;text-underline-offset:3px}
+.more svg{width:13px;height:13px;margin-top:1px}
+.ctas{display:flex;gap:12px 22px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:36px}
+/* nav */
+nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--g1) 78%,transparent);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);box-shadow:0 .5px 0 var(--hair)}
+nav .wrap{display:flex;align-items:center;gap:32px;height:56px}
+.brand{display:flex;align-items:center;gap:8px;font:700 19px/1 var(--disp);letter-spacing:-.02em;text-decoration:none}
+.brand svg{width:22px;height:22px;color:var(--btn)}
+:root[data-theme=dark] .brand svg{color:#3d9bff}
+.links{display:flex;gap:30px;margin-left:auto;font-size:14px}
+.links a{text-decoration:none;color:var(--mut);transition:color .2s}.links a:hover{color:var(--ink)}
+nav .btn{height:32px;padding:0 15px;font-size:14px}
+/* hero */
+.hero{padding-top:clamp(64px,9vw,120px)}
+.hero h1{max-width:11em;margin:0 auto}
+.hero .sub{max-width:31em}
+/* tabs */
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:clamp(64px,8vw,104px)}
+.tab{all:unset;box-sizing:border-box;text-align:left;cursor:pointer;background:var(--t1);border-radius:var(--r-lg);padding:18px 20px 20px;display:flex;flex-direction:column;gap:4px;transition:background-color .25s,color .25s}
+.tab b{font:600 17px/1.3 var(--disp);letter-spacing:-.015em}
+.tab span{font-size:14px;color:var(--mut);line-height:1.4;text-wrap:balance;transition:color .25s}
+.tab:hover{background:light-dark(#ebebef,#1f1f22)}
+.tab[aria-selected=true]{background:var(--ink);color:var(--g1)}
+.tab[aria-selected=true] span{color:color-mix(in srgb,var(--g1) 72%,transparent)}
+.tab:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+/* stage: the product picture, on a soft tinted glow instead of a panel */
+.stage{position:relative;text-align:left;margin-top:clamp(40px,5vw,64px);isolation:isolate}
+.stage::before{content:"";position:absolute;z-index:-1;inset:-6% -8% -10%;background:radial-gradient(48% 52% at 42% 46%,light-dark(rgba(10,100,216,.16),rgba(61,155,255,.2)),transparent 70%),radial-gradient(30% 40% at 86% 70%,light-dark(rgba(10,100,216,.10),rgba(61,155,255,.12)),transparent 70%);filter:blur(20px);pointer-events:none}
+.comp{position:relative;padding-right:clamp(0px,18%,220px);padding-bottom:104px}
+.win{position:relative;background:var(--win);border-radius:16px;overflow:hidden;box-shadow:0 0 0 .5px light-dark(rgba(0,0,0,.14),rgba(255,255,255,.14)),0 2px 4px light-dark(rgba(0,0,0,.03),rgba(0,0,0,.3)),0 50px 100px -36px light-dark(rgba(8,30,70,.32),rgba(0,0,0,.8))}
+.chrome{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;height:40px;padding:0 14px;background:light-dark(#f3f3f5,#232325);box-shadow:inset 0 -.5px 0 var(--hair)}
+.chrome .d3{display:flex;gap:7px}.chrome i{width:11px;height:11px;border-radius:50%;background:#ff5f57;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}
+.chrome i:nth-child(2){background:#febc2e}.chrome i:nth-child(3){background:#28c840}
+.chrome .url{justify-self:center;font-size:12px;color:var(--mut);background:light-dark(#e6e6ea,#2e2e31);border-radius:7px;padding:0 56px;line-height:24px;letter-spacing:0}
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:388px}
+.side{background:var(--winside);box-shadow:inset -.5px 0 0 var(--hair);padding:18px 10px;font-size:14px}
+.side .sh{margin:4px 10px 12px;font:600 13px/1 var(--disp);color:var(--mut);letter-spacing:-.005em}
+.item{padding:10px 12px;border-radius:10px;margin-bottom:2px;line-height:1.35;letter-spacing:-.008em}
+.item small{display:block;color:var(--mut);font-size:12.5px;margin-top:3px}
+.item.on{background:var(--sel);color:var(--selink)}.item.on small{color:inherit;opacity:.75}
+.detail{padding:26px 32px 30px}
+.src{display:flex;gap:14px;color:var(--mut);font-size:13.5px}
+.detail .dh{font:600 clamp(20px,2.1vw,25px)/1.22 var(--disp);letter-spacing:-.02em;margin:6px 0 20px;text-wrap:balance}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 28px;font-size:14.5px;margin:0 0 22px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:500}
+.ev{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:26px}
+.ev span{font-size:13px;padding:5px 12px;border-radius:999px;background:var(--t1)}
+.acts{display:flex;gap:8px}
+.acts span{height:38px;display:inline-flex;align-items:center;padding:0 22px;border-radius:999px;font-weight:500;font-size:15px}
+.acts .ap{background:var(--btn);color:#fff}.acts .dn{background:var(--t1)}
+.phone{position:absolute;right:0;bottom:0;width:min(250px,25%);aspect-ratio:9/19.3;border-radius:46px;padding:9px;background:linear-gradient(150deg,#5a5b60,#232427 22%,#141416 60%,#3a3b3f);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 0 0 .5px rgba(0,0,0,.4),0 60px 90px -40px rgba(0,10,40,.55)}
+.lock{position:relative;height:100%;border-radius:38px;overflow:hidden;color:#fff;padding:18px 9px;text-align:center;background:radial-gradient(120% 70% at 30% 0%,#6d9be0,transparent 60%),linear-gradient(170deg,#3567ad,#1b3360 52%,#0c1428)}
+.lock::before{content:"";position:absolute;top:10px;left:50%;width:34%;height:22px;margin-left:-17%;border-radius:20px;background:#000}
+.lock .d{font-size:12.5px;font-weight:500;opacity:.85;margin-top:26px;letter-spacing:0}
+.lock .t{font:600 56px/1 var(--disp);letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.note{margin-top:30px;text-align:left;background:rgba(246,246,250,.82);color:#1d1d1f;border-radius:20px;padding:11px 12px 12px;font-size:12.5px;line-height:1.35;letter-spacing:-.005em;backdrop-filter:blur(14px);box-shadow:0 8px 24px -12px rgba(0,0,0,.4)}
+.note .h{display:flex;justify-content:space-between;color:#6e6e73;font-size:11.5px;margin-bottom:5px}
+.note .h b{color:#1d1d1f;display:flex;gap:6px;align-items:center;font-weight:600}
+.note .h b i{width:16px;height:16px;border-radius:5px;background:#0a64d8}
+.note strong{display:block;font-weight:600;margin-bottom:2px}
+.note .ok{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.note .ok span{background:rgba(0,0,0,.065);border-radius:10px;padding:6px;text-align:center;font-weight:600}
+.term{position:absolute;left:-28px;bottom:0;width:min(470px,56%);background:var(--term);color:var(--termink);border-radius:14px;padding:13px 18px 17px;font:12.5px/1.7 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:0;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14),0 0 0 .5px rgba(0,0,0,.5),0 40px 70px -30px rgba(0,10,40,.55)}
+.term .dots{display:flex;gap:7px;margin-bottom:10px}.term .dots i{width:10px;height:10px;border-radius:50%;background:#48484c}
+.term p{white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:wrap}
+.term .m{color:var(--termmut)}.term .g{color:#5fd39a}.term .p{color:#7fb6ff}
+.caption{margin:40px auto 0;max-width:38em;text-align:center;color:var(--mut);font-size:17px}
+.caption b{color:var(--ink);font-weight:600}
+/* how: large tiles on the grey ground */
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:clamp(56px,6vw,80px)}
+.tile{background:var(--t2);border-radius:var(--r-xl);padding:clamp(28px,3vw,40px);display:flex;flex-direction:column;gap:12px}
+.tile p{color:var(--mut)}
+.tile .n{font:600 15px/1 var(--disp);color:var(--link);font-variant-numeric:tabular-nums;margin-bottom:4px}
+.vis{margin-top:auto;padding-top:36px;display:grid;place-items:center;min-height:200px}
+.frag{width:100%;background:var(--t1);border-radius:var(--r-lg);padding:18px 20px;font-size:14px;line-height:1.45}
+.frag.dk{background:light-dark(#1c1c1e,#000);box-shadow:inset 0 0 0 .5px var(--hair);color:var(--termink);font:12px/1.7 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:0}
+.frag b{font-weight:600}
+.frag .acts span{height:34px;padding:0 17px;font-size:14px}
+.frag .acts .dn{background:var(--t2)}
+.frag .m{color:var(--mut);margin:3px 0 14px;font-size:13px}
+.chk{display:flex;gap:12px;align-items:center}
+.chk svg{flex:none;width:30px;height:30px;color:var(--ok)}
+.chk small{display:block;color:var(--mut);font-size:13px}
+/* proof: the one dark section */
+.band{color-scheme:dark;background:radial-gradient(70% 46% at 50% 0%,rgba(10,100,216,.32),transparent 72%),#000;color:var(--ink)}
+.proof{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:clamp(56px,6vw,80px)}
+.proof .tile{background:#161617;padding:clamp(28px,3.4vw,44px)}
+.proof .code{margin-top:auto;padding-top:28px}
+pre{margin:0;font:12.5px/1.75 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.json,.dk{background:#0b0b0c;border-radius:var(--r-md);padding:18px 20px;color:var(--termink);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.07)}
+.json .k{color:#7fb6ff}.json .v{color:#5fd39a}
+.dk .m{color:var(--termmut)}.dk .g{color:#5fd39a}
+.hist{list-style:none;margin:0 0 16px;padding:0;font-size:14.5px}
+.hist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 2px;box-shadow:inset 0 .5px 0 var(--hair)}
+.hist li:first-child{box-shadow:none}
+.hist i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.hist li+li i{background:#5a5a5f}
+.hist span{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:clamp(56px,6vw,80px);padding:0 4px}
+.facts p{color:var(--mut);font-size:17px}
+.facts b{display:block;color:var(--ink);font:600 19px/1.3 var(--disp);letter-spacing:-.015em;margin-bottom:6px}
+/* trust */
+.sbd{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;max-width:1120px;margin:clamp(40px,5vw,56px) auto 0}
+.sbd p{margin:0;background:var(--tile,light-dark(#fff,#1d1d1f));border-radius:20px;padding:24px 22px;color:var(--mut);font-size:15px;line-height:1.5}
+.sbd b{display:block;color:var(--ink);font-size:17px;font-weight:600;letter-spacing:-.012em;margin-bottom:6px}
+.stds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:1000px;margin:clamp(48px,5vw,64px) auto 0;gap:36px 28px;align-items:start}
+.stds span{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;font:600 21px/1.25 var(--disp);letter-spacing:-.018em}
+.stds small{font:400 15px/1.4 var(--disp);color:var(--mut);letter-spacing:-.008em}
+.fine{text-align:center;font-size:14px;color:var(--mut);max-width:44em;margin:clamp(48px,5vw,64px) auto 0;text-wrap:balance;line-height:1.55}
+/* runs */
+.runs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(40px,6vw,88px);align-items:center}
+.runs h2{font-size:clamp(34px,4vw,48px);max-width:13em}
+.bk{display:none}@media(min-width:561px){.bk{display:inline}}
+.runs .sub{margin:24px 0 0}
+.setups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.setups div{background:var(--t1);border-radius:var(--r-lg);padding:24px 24px 26px}
+.setups b{display:block;font:600 19px/1.25 var(--disp);letter-spacing:-.015em;margin-bottom:6px}
+.setups span{font-size:15px;color:var(--mut);line-height:1.45;display:block;text-wrap:pretty}
+.incl{list-style:none;padding:0;margin:clamp(72px,8vw,112px) 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.incl li{background:var(--t1);border-radius:var(--r-lg);padding:24px 24px 26px;font:600 17px/1.3 var(--disp);letter-spacing:-.014em;min-height:132px;display:flex;flex-direction:column;justify-content:space-between;gap:20px;text-wrap:balance}
+.incl li::before{content:"";width:11px;height:6px;margin:4px 0 0 3px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:rotate(-45deg)}
+.incl li.head{background:none;padding-left:0;font-size:clamp(26px,2.6vw,32px);line-height:1.1;letter-spacing:-.018em;justify-content:flex-start}
+.incl li.head::before{display:none}
+/* close */
+#early-access{padding-bottom:calc(var(--sec)*.85)}
+#early-access h2{max-width:13em}
+footer{background:var(--g2);font-size:13px;color:var(--mut)}
+footer .wrap{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding-top:22px;padding-bottom:40px;box-shadow:inset 0 .5px 0 var(--hair)}
+/* one restrained reveal for tiles; content stays visible without JS */
+@media(prefers-reduced-motion:no-preference){
+ html.js .reveal{opacity:0;transform:translateY(24px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+ html.js .reveal.in{opacity:1;transform:none}}
+/* responsive */
+@media(max-width:1000px){.links{display:none}nav .btn{margin-left:auto}.app{grid-template-columns:minmax(0,1fr)}.side{display:none}.incl{grid-template-columns:repeat(3,minmax(0,1fr))}.incl li.head{grid-column:1/-1;min-height:0}}
+@media(max-width:860px){
+ .tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .comp{padding:0;display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px;align-items:center}
+ .win{grid-column:1/-1}
+ .phone,.term{position:static;width:auto}
+ .how,.facts{grid-template-columns:minmax(0,1fr)}
+ .how{max-width:560px;margin-inline:auto}
+ .facts{gap:28px;max-width:560px;margin-inline:auto}
+ .stds{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .proof,.runs{grid-template-columns:minmax(0,1fr)}
+ .incl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){
+ body{font-size:16px}
+ nav .wrap{height:52px}
+ .comp{grid-template-columns:minmax(0,1fr);gap:20px}
+ .phone{width:220px;justify-self:center}
+ .tabs{gap:8px}.tab{padding:14px 16px;border-radius:16px}.tab span{display:none}
+ .detail{padding:20px}
+ .chrome .url{padding:0 20px}
+ .kv{grid-template-columns:minmax(0,1fr);gap:0}.kv dd{margin-bottom:10px}
+ .setups{grid-template-columns:minmax(0,1fr)}
+ .tile{border-radius:24px}
+ .vis{min-height:0;padding-top:28px}.frag.dk{font-size:11px;padding:14px}
+ .stds{gap:32px 14px}.stds span{font-size:18px}.stds small{font-size:13.5px}
+ .incl{gap:10px}.incl li{min-height:112px;padding:18px 18px 20px;font-size:15.5px;border-radius:18px}
+ .sub{font-size:18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.tab,.tab span{transition:none}}
+</style>
+</head>
+<body>
+<nav aria-label="Main"><div class="wrap">
+ <a class="brand" href="#top"><svg viewBox="0 0 26 26" fill="none" aria-hidden="true"><rect x="1.5" y="1.5" width="23" height="23" rx="7" stroke="currentColor" stroke-width="2.4"/><path d="M8 13.4l3.4 3.3L18.2 9.6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Signet</a>
+ <div class="links"><a href="#how">How it works</a><a href="#proof">Proof</a><a href="#security">Security</a><a href="#deploy">Deploy</a></div>
+ <a class="btn" href="mailto:early-access@burks.tech?subject=Signet%20early%20access">Request early access</a>
+</div></nav>
+
+<main id="top">
+<section class="hero center g1"><div class="wrap">
+ <h1>Ask a person before the risky change runs.</h1>
+ <p class="sub">Deployments, infrastructure changes, AI agents and the tools your team already runs can ask before they act. Approvers answer in one tap, and every decision leaves a signed receipt.</p>
+ <div class="ctas"><a class="btn" href="mailto:early-access@burks.tech?subject=Signet%20early%20access">Request early access</a><a class="more" href="#how">See how it works<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3L11 8 6 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+
+ <div class="tabs" role="tablist" aria-label="Use cases">
+  <button class="tab" role="tab" id="t0" aria-selected="true" aria-controls="stage" data-i="0"><b>Change control</b><span>Production updates wait for sign-off</span></button>
+  <button class="tab" role="tab" id="t1" aria-selected="false" aria-controls="stage" data-i="1" tabindex="-1"><b>Infrastructure actions</b><span>Reboots and config changes need a yes</span></button>
+  <button class="tab" role="tab" id="t2" aria-selected="false" aria-controls="stage" data-i="2" tabindex="-1"><b>AI agent oversight</b><span>Agents propose, people decide</span></button>
+  <button class="tab" role="tab" id="t3" aria-selected="false" aria-controls="stage" data-i="3" tabindex="-1"><b>Managed services</b><span>Client sign-off with proof</span></button>
+ </div>
+
+ <div class="stage" id="stage" role="tabpanel" aria-labelledby="t0">
+  <div class="comp">
+   <div class="win" aria-hidden="true">
+    <div class="chrome"><span class="d3"><i></i><i></i><i></i></span><span class="url">signet.internal/inbox</span></div>
+    <div class="app">
+     <div class="side">
+      <div class="sh">Needs you</div>
+      <div class="item on"><span data-f="title">Roll out payments-api 4.2.1 to production</span><small data-f="src">Deploy pipeline</small></div>
+      <div class="item">Rotate TLS certificate on the API gateway<small>Certificate job</small></div>
+      <div class="item">Reboot build-runner-3<small>Maintenance job</small></div>
+     </div>
+     <div class="detail">
+      <div class="src"><span data-f="src">Deploy pipeline</span><span>2 min ago</span></div>
+      <div class="dh" data-f="title">Roll out payments-api 4.2.1 to production</div>
+      <dl class="kv"><dt>Where</dt><dd data-f="where">prod-east cluster</dd><dt>Change</dt><dd data-f="change">3 workloads, 1 database migration</dd><dt>Asked by</dt><dd data-f="by">release job #1182</dd></dl>
+      <div class="ev" data-f="ev"><span>Release notes</span><span>Diff</span><span>Tests: all passing</span></div>
+      <div class="acts"><span class="ap">Approve</span><span class="dn">Deny</span></div>
+     </div>
+    </div>
+   </div>
+   <div class="phone" aria-hidden="true"><div class="lock">
+    <div class="d">Wednesday, 9 December</div><div class="t">9:41</div>
+    <div class="note"><div class="h"><b><i></i>Signet</b><span>now</span></div><strong data-f="push">Approve roll-out of payments-api 4.2.1?</strong><span data-f="pushsub">prod-east, asked by release job #1182</span><div class="ok"><span>Approve</span><span>Deny</span></div></div>
+   </div></div>
+   <div class="term" aria-hidden="true"><div class="dots"><i></i><i></i><i></i></div>
+    <p><span class="p">$</span> <span data-f="cmd">signet ask -title "Roll out payments-api 4.2.1" -destination prod-east -wait 30m</span></p>
+    <p class="m">Waiting for a decision (up to 30m)...</p>
+    <p class="g">approved by dana.ruiz, receipt verified</p>
+   </div>
+  </div>
+ </div>
+ <p class="caption" aria-live="polite"><b data-f="tabname">Change control.</b> <span data-f="caption">Production updates wait for approval, then roll out on their own, with the record ready for audit.</span></p>
+</div></section>
+
+<section id="how" class="g2"><div class="wrap">
+ <div class="center">
+  <h2>Ask. Approve. Prove.<br class="bk"> <span class="m">One request carries the change, the evidence and the decision.</span></h2>
+  <p class="sub">From the system that wants to act to the person who decides.</p>
+ </div>
+ <div class="how">
+  <article class="tile reveal"><span class="n">1</span><h3>The system asks</h3><p>A deployment, pipeline or AI agent pauses before a risky change and asks, with one command or an HTTP call.</p>
+   <div class="vis"><div class="frag dk">$ signet ask -title "Reboot db-02" \<br>&nbsp;&nbsp;-evidence plan=plan.diff -wait 15m</div></div></article>
+  <article class="tile reveal"><span class="n">2</span><h3>A person approves</h3><p>The approver gets a push alert with the evidence attached and answers in one tap, from phone or browser.</p>
+   <div class="vis"><div class="frag"><b>Reboot db-02 after patching</b><p class="m">Patch job, 1 min ago</p><div class="acts"><span class="ap">Approve</span><span class="dn">Deny</span></div></div></div></article>
+  <article class="tile reveal"><span class="n">3</span><h3>The decision is proven</h3><p>The answer comes back as a signed receipt. The system doing the work checks it before it acts.</p>
+   <div class="vis"><div class="frag chk"><svg viewBox="0 0 26 26" fill="none" aria-hidden="true"><circle cx="13" cy="13" r="11.5" stroke="currentColor" stroke-width="2"/><path d="M8 13.5l3.3 3.2L18 10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Signed receipt verified</b><small>Runs once. Replays are refused.</small></div></div></div></article>
+ </div>
+</div></section>
+
+<section class="band" id="proof"><div class="wrap">
+ <div class="center">
+  <h2>Proof built in. <span class="m">An approval you can check, not just a line in a log.</span></h2>
+  <p class="sub">Your auditors can check it too.</p>
+ </div>
+ <div class="proof">
+  <article class="tile reveal"><h3>A signed receipt for every decision</h3><p>Ed25519 signatures over canonical JSON. The deploy system verifies the receipt before acting, so a forged, altered or replayed approval is refused.</p>
+   <div class="code"><div class="json"><pre>{
+  <span class="k">"decision"</span>: <span class="v">"approved"</span>,
+  <span class="k">"request"</span>: "Roll out payments-api 4.2.1",
+  <span class="k">"destination"</span>: "prod-east",
+  <span class="k">"approver"</span>: "dana.ruiz",
+  <span class="k">"assurance"</span>: "session",
+  <span class="k">"single_use"</span>: true
+}</pre></div></div></article>
+  <article class="tile reveal"><h3>History that shows any edit</h3><p>Decisions, sign-ins and settings changes are chained together. One command checks the whole record.</p>
+   <div class="code"><ol class="hist" aria-label="Sample history">
+    <li><i></i>Approved: roll out payments-api 4.2.1<span>dana.ruiz, 14:02</span></li>
+    <li><i></i>Signed in with a passkey<span>dana.ruiz, 14:01</span></li>
+    <li><i></i>Security preset changed<span>admin, 09:15</span></li>
+   </ol>
+   <div class="dk"><pre>$ signet admin audit verify \
+    -config /etc/signet/signet.yaml
+<span class="m">checking chain and signatures...</span>
+<span class="g">audit chain intact, signatures valid</span></pre></div></div></article>
+ </div>
+ <div class="facts">
+  <p><b>Approved means exactly that</b>The receipt names the change it covers. Anything else is refused.</p>
+  <p><b>Each approval runs once</b>A receipt cannot be reused for a second run or a different target.</p>
+  <p><b>Evidence by default</b>The change-control record is produced as you work, not assembled later.</p>
+ </div>
+</div></section>
+
+<section class="trust g2" id="security"><div class="wrap">
+ <div class="center"><h2>Secure by design. <span class="m">Safe defaults, nothing to unlock.</span></h2></div>
+ <div class="sbd">
+  <p class="reveal"><b>Memory-safe by construction</b>Written in Go, a memory-safe language.</p>
+  <p class="reveal"><b>No default passwords</b>You set every account and secret at install.</p>
+  <p class="reveal"><b>Two-factor by default</b>A passkey or authenticator app is required out of the box. Require a passkey for any approval if you want.</p>
+  <p class="reveal"><b>Signed receipts, on from day one</b>Every approval a system acts on carries a receipt signed by your hub.</p>
+  <p class="reveal"><b>A history that checks itself</b>Every decision, sign-in and settings change is chained, verified hourly, and administrators are alerted if anything changed.</p>
+  <p class="reveal"><b>Nothing held back</b>Audit logs and single sign-on are included, never a paid add-on.</p>
+ </div>
+ <div class="stds">
+  <span>Passkeys<small>WebAuthn / FIDO2</small></span>
+  <span>OpenID Connect<small>Single sign-on with PKCE</small></span>
+  <span>NIST SP 800-63B</span>
+  <span>Ed25519 receipts<small>JWS, RFC 8785</small></span>
+ </div>
+ <p class="fine">Signet is designed to help you evidence change-management and access controls for frameworks such as SOC&nbsp;2 and NIST. It is not itself a certification.</p>
+</div></section>
+
+<section id="deploy" class="g1"><div class="wrap">
+ <div class="runs">
+  <div><h2>Runs where you do. <span class="m">On-premises or in your own private cloud.</span></h2><p class="sub">One server plus PostgreSQL. No vendor sits in the approval path, and your data, keys and history stay with you.</p></div>
+  <div class="setups">
+   <div class="reveal"><b>Kubernetes</b><span>Manifests for your cluster</span></div>
+   <div class="reveal"><b>Helm</b><span>A chart with sensible defaults</span></div>
+   <div class="reveal"><b>Docker Compose</b><span>Server and database in one file</span></div>
+   <div class="reveal"><b>systemd</b><span>A plain service on a Linux host</span></div>
+  </div>
+ </div>
+ <ul class="incl" aria-label="Everything included">
+  <li class="head">Everything included.</li>
+  <li>Approval inbox with full history</li><li>Push alerts</li><li><span><code>signet ask</code> and an HTTP API</span></li><li>Passkeys and single sign-on</li><li>Roles</li><li>Security presets</li><li>Tamper-evident history</li>
+ </ul>
+</div></section>
+
+<section id="early-access" class="g2 center"><div class="wrap">
+ <h2>Put a person in front of your riskiest changes.</h2>
+ <p class="sub">Signet is in alpha. Tell us what you would put behind an approval.</p>
+ <div class="ctas"><a class="btn" href="mailto:early-access@burks.tech?subject=Signet%20early%20access">Request early access</a><a class="more" href="#how">See how it works<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3L11 8 6 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><span>Signet is in alpha.</span><span>Approvals and alerts you run yourself.</span></div></footer>
+
+<script>
+const D=[
+ {tabname:"Change control.",src:"Deploy pipeline",title:"Roll out payments-api 4.2.1 to production",where:"prod-east cluster",change:"3 workloads, 1 database migration",by:"release job #1182",ev:["Release notes","Diff","Tests: all passing"],push:"Approve roll-out of payments-api 4.2.1?",pushsub:"prod-east, asked by release job #1182",cmd:'signet ask -title "Roll out payments-api 4.2.1" -destination prod-east -wait 30m',caption:"Production updates wait for approval, then roll out on their own, with the record ready for audit."},
+ {tabname:"Infrastructure actions.",src:"Patch job",title:"Reboot db-02 after patching",where:"db-02, dc-1",change:"Reboot to apply 14 security patches",by:"patch job #312",ev:["Patch list","Health checks"],push:"Approve reboot of db-02?",pushsub:"dc-1, asked by patch job #312",cmd:'signet ask -title "Reboot db-02" -operation reboot -wait 15m',caption:"Reboots and config changes run only after an approver says yes."},
+ {tabname:"AI agent oversight.",src:"Ops agent",title:"Raise the memory limit for search-indexer",where:"production namespace",change:"Memory limit from 2 GiB to 4 GiB",by:"AI agent ops-assistant",ev:["Proposed diff","Out-of-memory events","Agent's reasoning"],push:"Approve the agent's change to search-indexer?",pushsub:"production, asked by ops-assistant",cmd:'signet ask -title "Raise search-indexer memory" -evidence plan=plan.diff -wait 30m',caption:"An agent proposes a change and a named person approves it before anything runs."},
+ {tabname:"Managed services.",src:"Client maintenance",title:"Patch and reboot client file servers fs-01 and fs-02",where:"Client site, Saturday 22:00 window",change:"Operating system updates, 2 reboots",by:"patch schedule",ev:["Update list","Backup check","Maintenance window"],push:"Approve Saturday patching for fs-01 and fs-02?",pushsub:"Client site, asked by patch schedule",cmd:'signet ask -title "Patch fs-01, fs-02" -operation patch -wait 2h',caption:"Managed service providers get sign-off on client maintenance and keep signed proof of who approved it."}];
+const tabs=[...document.querySelectorAll('.tab')],stage=document.getElementById('stage');
+function show(i,focus){const d=D[i];
+ tabs.forEach((t,j)=>{t.setAttribute('aria-selected',j===i);t.tabIndex=j===i?0:-1});
+ if(focus)tabs[i].focus();stage.setAttribute('aria-labelledby','t'+i);
+ document.querySelectorAll('[data-f]').forEach(el=>{const v=d[el.dataset.f];if(v===undefined)return;
+  if(Array.isArray(v)){el.replaceChildren(...v.map(s=>{const e=document.createElement('span');e.textContent=s;return e}))}else el.textContent=v});
+ const m=document.querySelector('.term p:nth-of-type(2)');m.textContent='Waiting for a decision (up to '+d.cmd.split('-wait ')[1]+')...';}
+tabs.forEach((t,i)=>{t.addEventListener('click',()=>show(i));
+ t.addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(k){e.preventDefault();show((i+k+4)%4,true)}})});
+/* one subtle raise for tiles as they enter; skipped entirely under reduced motion */
+if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ document.documentElement.classList.add('js');
+ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+ document.querySelectorAll('.reveal').forEach((el,i)=>{el.style.transitionDelay=(i%3)*80+'ms';io.observe(el)});}
+</script>
+</body>
+</html>
